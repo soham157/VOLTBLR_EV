@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltBLR — Bengaluru EV Charging Station Finder</title>
+  <meta name="description" content="Responsive demo EV charging station finder for Bengaluru built with semantic HTML, CSS, vanilla JavaScript, and Leaflet." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="mobile-header">
+      <button
+        type="button"
+        class="icon-btn menu-toggle"
+        id="menuToggle"
+        aria-label="Open navigation menu"
+        aria-controls="sidebar"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <div class="brand-compact">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+            <path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z" />
+          </svg>
+        </span>
+        <span class="brand-name">Volt<span>BLR</span></span>
+      </div>
+      <span class="mobile-fav-pill" id="mobileFavCount" aria-label="Saved favourites">0</span>
+    </header>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z" />
+            </svg>
+          </span>
+          <div>
+            <p class="brand-name">Volt<span>BLR</span></p>
+            <p class="brand-sub">EV Station Finder</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="icon-btn sidebar-close"
+          id="sidebarClose"
+          aria-label="Close navigation menu"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <nav class="nav-menu" aria-label="Main views">
+        <button type="button" class="nav-item is-active" data-view="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="9" rx="1.5" />
+            <rect x="14" y="3" width="7" height="5" rx="1.5" />
+            <rect x="14" y="12" width="7" height="9" rx="1.5" />
+            <rect x="3" y="16" width="7" height="5" rx="1.5" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="find">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="20" y1="20" x2="16.2" y2="16.2" />
+          </svg>
+          <span>Find Stations</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="map">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+            <line x1="9" y1="3" x2="9" y2="18" />
+            <line x1="15" y1="6" x2="15" y2="21" />
+          </svg>
+          <span>Map View</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="favourites">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+          <span>Favourites</span>
+          <span class="nav-badge" id="sidebarFavCount">0</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="about">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+          <span>About Project</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="city-pill">
+          <span class="status-dot status-dot--available" aria-hidden="true"></span>
+          <span>Bengaluru, Karnataka</span>
+        </div>
+        <p class="demo-note">Student Demo Project &middot; Static Data</p>
+      </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <section class="view is-active" id="view-dashboard" data-view-panel="dashboard" aria-labelledby="dashboard-heading">
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Overview</p>
+            <h1 id="dashboard-heading">Dashboard</h1>
+          </div>
+          <span class="header-tag">Demo Network</span>
+        </header>
+
+        <article class="hero-banner">
+          <div class="hero-copy">
+            <p class="hero-kicker">Bengaluru EV Network</p>
+            <h2>Find reliable charging points across the city</h2>
+            <p>
+              Browse demo AC and DC fast-charging hubs across eight key Bengaluru neighbourhoods, check availability, view exact map locations, and bookmark your go-to stops.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" data-navigate="find">
+                Explore stations
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </button>
+              <button type="button" class="btn btn-ghost" data-navigate="map">Open map</button>
+            </div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="hero-ring">
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="currentColor">
+                <path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z" />
+              </svg>
+            </div>
+            <p class="hero-metric" id="heroAvailableText">8 Demo Hubs</p>
+          </div>
+        </article>
+
+        <div class="stats-grid" aria-label="Network summary statistics">
+          <article class="stat-card">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </div>
+            <div>
+              <p class="stat-label">Total Stations</p>
+              <p class="stat-value" id="statTotal">0</p>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon stat-icon--green">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <div>
+              <p class="stat-label">Available Now</p>
+              <p class="stat-value" id="statAvailable">0</p>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon stat-icon--lime">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <path d="M13 2L4.5 13H11l-1 9 8.5-11H12l1-9z" />
+              </svg>
+            </div>
+            <div>
+              <p class="stat-label">Fast (DC) Chargers</p>
+              <p class="stat-value" id="statDc">0</p>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-icon stat-icon--rose">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </div>
+            <div>
+              <p class="stat-label">Saved Favourites</p>
+              <p class="stat-value" id="statFavourites">0</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="section-bar">
+          <div>
+            <h2>Featured Stations</h2>
+            <p class="section-sub">Quick picks across central and east Bengaluru</p>
+          </div>
+          <button type="button" class="link-btn" data-navigate="find">View all stations &rarr;</button>
+        </div>
+        <div class="stations-grid" id="featuredGrid"></div>
+      </section>
+
+      <section class="view" id="view-find" data-view-panel="find" aria-labelledby="find-heading" hidden>
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Directory</p>
+            <h1 id="find-heading">Find Stations</h1>
+          </div>
+          <p class="result-count" id="resultCount" aria-live="polite">Showing 0 of 0 stations</p>
+        </header>
+
+        <div class="controls-bar" role="search" aria-label="Search and filter stations">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+            </svg>
+            <label for="searchInput" class="sr-only">Search by station name or area</label>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search by station name or area (e.g., Indiranagar)..."
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filter-group">
+            <div class="select-wrap">
+              <label for="chargerFilter" class="filter-label">Charger</label>
+              <select id="chargerFilter">
+                <option value="all">All Types</option>
+                <option value="AC">AC</option>
+                <option value="DC">DC Fast</option>
+              </select>
+            </div>
+
+            <div class="select-wrap">
+              <label for="availabilityFilter" class="filter-label">Status</label>
+              <select id="availabilityFilter">
+                <option value="all">All Statuses</option>
+                <option value="Available">Available</option>
+                <option value="Busy">Busy</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-ghost btn-sm" id="resetFiltersBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="stations-grid" id="findGrid"></div>
+
+        <div class="empty-state" id="findEmptyState" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="7" />
+              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+              <line x1="8" y1="11" x2="14" y2="11" />
+            </svg>
+          </div>
+          <h3>No stations match your filters</h3>
+          <p>Try clearing your search term or switching the charger type and availability filters.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="emptyResetBtn">Reset filters</button>
+        </div>
+      </section>
+
+      <section class="view" id="view-map" data-view-panel="map" aria-labelledby="map-heading" hidden>
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Geospatial</p>
+            <h1 id="map-heading">Map View</h1>
+          </div>
+          <div class="map-legend" aria-label="Map marker legend">
+            <span class="legend-item">
+              <span class="legend-dot legend-dot--available" aria-hidden="true"></span>
+              Available
+            </span>
+            <span class="legend-item">
+              <span class="legend-dot legend-dot--busy" aria-hidden="true"></span>
+              Busy
+            </span>
+          </div>
+        </header>
+
+        <div class="map-card">
+          <div id="stationsMap" class="stations-map" role="application" aria-label="Interactive map of Bengaluru EV charging stations"></div>
+          <div class="map-fallback" id="mapFallback" hidden>
+            <p>Unable to load the interactive map tiles right now. Please check your internet connection and reload the page.</p>
+          </div>
+        </div>
+        <p class="map-caption">
+          Click any marker to inspect charger type, power output, hours, tariff, and save it to your favourites. Coordinates represent approximate demonstration locations in Bengaluru.
+        </p>
+      </section>
+
+      <section class="view" id="view-favourites" data-view-panel="favourites" aria-labelledby="fav-heading" hidden>
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Saved</p>
+            <h1 id="fav-heading">Favourites</h1>
+          </div>
+          <p class="result-count" id="favCountLabel" aria-live="polite">0 saved</p>
+        </header>
+
+        <div class="stations-grid" id="favouritesGrid"></div>
+
+        <div class="empty-state" id="favouritesEmptyState" hidden>
+          <div class="empty-icon empty-icon--rose" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+          </div>
+          <h3>No favourite stations yet</h3>
+          <p>Tap the heart icon on any station card or map popup to save it here. Your favourites stay saved in this browser.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-navigate="find">Explore stations</button>
+        </div>
+      </section>
+
+      <section class="view" id="view-about" data-view-panel="about" aria-labelledby="about-heading" hidden>
+        <header class="page-header">
+          <div>
+            <p class="eyebrow">Documentation</p>
+            <h1 id="about-heading">About Project</h1>
+          </div>
+          <span class="header-tag">Student Mini-Project</span>
+        </header>
+
+        <div class="notice-banner" role="note">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <p>
+            <strong>Demonstration Notice:</strong> All charging station names, availability statuses, opening hours, tariffs, and exact coordinates shown in VoltBLR are static sample data created for demonstration and educational purposes only.
+          </p>
+        </div>
+
+        <div class="about-grid">
+          <article class="info-card">
+            <h2>Project Objectives</h2>
+            <ul>
+              <li>Provide a fast, responsive dashboard for exploring EV charging points across eight Bengaluru neighbourhoods.</li>
+              <li>Demonstrate client-side state management, combined search and filtering, and single-page view switching without frameworks.</li>
+              <li>Visualize approximate station locations with status-coded markers and interactive popups on an OpenStreetMap canvas.</li>
+              <li>Persist user-selected favourite stations across page refreshes using the browser's LocalStorage API.</li>
+            </ul>
+          </article>
+
+          <article class="info-card">
+            <h2>Technologies Used</h2>
+            <div class="tech-pills">
+              <span class="tech-pill">Semantic HTML5</span>
+              <span class="tech-pill">Modern CSS3 (Grid &amp; Flexbox)</span>
+              <span class="tech-pill">Vanilla JavaScript (ES6+)</span>
+              <span class="tech-pill">Leaflet.js 1.9.4</span>
+              <span class="tech-pill">OpenStreetMap Tiles</span>
+              <span class="tech-pill">LocalStorage API</span>
+              <span class="tech-pill">Google Fonts</span>
+            </div>
+            <p class="card-foot-note">No frontend frameworks, build tools, or backend server are required to run this application.</p>
+          </article>
+
+          <article class="info-card info-card--wide">
+            <h2>Limitations &amp; Future Scope</h2>
+            <ul>
+              <li><strong>Static dataset:</strong> Availability (Available/Busy) and tariffs do not reflect real-time charging networks or live occupancy sensors.</li>
+              <li><strong>No backend or accounts:</strong> Favourites are stored locally in the current browser only and will not sync across devices.</li>
+              <li><strong>No routing or booking:</strong> Turn-by-turn navigation, slot reservation, and payment processing are outside the scope of this student prototype.</li>
+              <li><strong>Future improvements:</strong> Integrating a live Open Charge Map API, distance-based sorting using geolocation, and connector-type filters.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <p>VoltBLR &mdash; Bengaluru EV Charging Station Finder (Demo data only)</p>
+      </footer>
+    </main>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="app.js"></script>
+</body>
+</html>
